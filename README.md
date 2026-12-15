@@ -17,3 +17,9 @@ Open the solution in Visual Studio on Windows with the .NET desktop workload and
 The first commit reconstructs selected source files using the 15 April 2014 modification time of Program.cs as the author date. The committer date records the 2026 recovery. The project file and offline preview were prepared during recovery. No original binaries are included.
 
 MIT licence for the project code.
+
+## Windows preview
+
+![Console output from an offline replay with three sample PHP fatal errors.](docs/preview.png)
+
+Console output from an offline replay with three sample PHP fatal errors.
