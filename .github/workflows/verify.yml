@@ -1,0 +1,28 @@
+name: Windows archive check
+on: [workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: windows-2022
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build and capture the offline preview
+        shell: powershell
+        run: |
+          $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+          $msbuild = & $vswhere -latest -requires Microsoft.Component.MSBuild -find 'MSBuild\**\Bin\MSBuild.exe' | Select-Object -First 1
+          & $msbuild (Get-ChildItem *.sln).FullName /restore /p:Configuration=Release /p:TargetFrameworkVersion=v4.8 /verbosity:minimal
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $exe = Get-ChildItem -Recurse -Filter *.exe | Where-Object { $_.Directory.Name -eq 'Release' } | Select-Object -First 1
+          if (!$exe) { throw "Missing output" }
+          & "$env:WINDIR\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -STA -File .github/capture.ps1 $exe.FullName
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: preview
+          path: preview.png
+          if-no-files-found: error

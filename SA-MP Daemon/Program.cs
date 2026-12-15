@@ -16,19 +16,37 @@ namespace SA_MP_Daemon
         static int count = 0;
         static Timer timer = new Timer(5000);
 
+        static Match DetectFatal(string line)
+        {
+            return Regex.Match(line, "\\[.*?\\]\\sPHP Fatal error:(.*)", RegexOptions.IgnoreCase);
+        }
+
         static void Main(string[] args)
         {
-            if (args.Length == 0)
-                Console.WriteLine("Usage: daemon.exe servername");
+            if (args.Length != 2 || args[0] != "--live")
+            {
+                Console.WriteLine("SA-MP Daemon | Offline log replay");
+                Console.WriteLine("No server processes will be started.");
+                int failures = 0;
+                foreach (var line in new[] { "[18:10:00] Server started", "[18:10:01] PHP Fatal error: Sample A", "[18:10:02] PHP Fatal error: Sample B", "[18:10:03] PHP Fatal error: Sample C" })
+                {
+                    Console.WriteLine(line);
+                    if (DetectFatal(line).Success)
+                        Console.WriteLine(++failures >= 3 ? "  Stop: restart limit reached" : "  Would restart server");
+                }
+                return;
+            }
             else
             {
+                Directory.CreateDirectory("log");
                 Tail t = new Tail("server_log.txt", 1);
 
                 t.Changed += t_Changed;
 
                 t.Run();
 
-                proc.StartInfo.FileName = args[0];
+                proc.StartInfo.FileName = args[1];
+                proc.StartInfo.UseShellExecute = false;
 
                 proc.Start();
 
@@ -47,7 +65,7 @@ namespace SA_MP_Daemon
 
         private static void t_Changed(object sender, Tail.TailEventArgs e)
         {
-            Match fatal = Regex.Match(e.Line, "\\[.*?\\]\\sPHP Fatal error:(.*)", RegexOptions.IgnoreCase);
+            Match fatal = DetectFatal(e.Line);
 
             if(fatal.Success)
             {
